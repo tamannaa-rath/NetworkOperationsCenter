@@ -30,3 +30,6 @@ Thumbs.db
 # Coverage
 
 coverage/
+
+# Database backups
+*.sql / noc_dashboard_backup.sql

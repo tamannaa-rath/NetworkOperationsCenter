@@ -423,7 +423,7 @@ flowchart TD
     class WRITE,INVALIDATE mutation
 ```
 
-The cache is invalidated whenever a device is created or updated.
+The cache is invalidated whenever a device is created, updated or deleted.
 
 This gives the API a simple read-through caching pattern while keeping PostgreSQL as the source of truth.
 
@@ -433,17 +433,19 @@ This gives the API a simple read-through caching pattern while keeping PostgreSQ
 
 PostgreSQL is the persistent source of truth for the application.
 
+The schema is created and versioned with migrations in `backend/src/db/migrations/`, one file per change. Those files are the authoritative definition of every table, column, constraint and index; the diagram below is a summary.
+
 The current schema contains:
 
 ```text
 users
+refresh_tokens
 devices
 metrics
 alerts
 incidents
 incident_timeline
 audit_logs
-refresh_tokens
 ```
 
 The main relationships can be thought of as:
@@ -451,9 +453,11 @@ The main relationships can be thought of as:
 ```mermaid
 erDiagram
 
+    USERS ||--o{ REFRESH_TOKENS : holds
     USERS ||--o{ AUDIT_LOGS : creates
     USERS ||--o{ INCIDENTS : assigned_to
     USERS ||--o{ INCIDENT_TIMELINE : writes
+    USERS ||--o{ ALERTS : acknowledges
 
     DEVICES ||--o{ METRICS : produces
     DEVICES ||--o{ ALERTS : generates
@@ -463,15 +467,28 @@ erDiagram
 
     USERS {
         int id PK
-        string username
-        string password
+        string name
+        string email UK
+        string password_hash
+        string role
+        timestamptz created_at
+    }
+
+    REFRESH_TOKENS {
+        bigint id PK
+        int user_id FK
+        string token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+        timestamptz created_at
     }
 
     DEVICES {
         int id PK
         string hostname
-        string ip_address
+        inet ip_address
         string status
+        timestamptz created_at
     }
 
     METRICS {
@@ -483,7 +500,7 @@ erDiagram
         decimal network_throughput
         decimal latency
         decimal packet_loss
-        timestamp timestamp
+        timestamptz timestamp
     }
 
     ALERTS {
@@ -492,7 +509,9 @@ erDiagram
         string severity
         string message
         string status
-        timestamp created_at
+        timestamptz created_at
+        timestamptz acknowledged_at
+        int acknowledged_by FK
     }
 
     INCIDENTS {
@@ -503,8 +522,18 @@ erDiagram
         string status
         int device_id FK
         int assigned_to FK
-        timestamp created_at
-        timestamp resolved_at
+        timestamptz created_at
+        timestamptz assigned_at
+        timestamptz resolved_at
+        string resolution
+    }
+
+    INCIDENT_TIMELINE {
+        bigint id PK
+        int incident_id FK
+        int user_id FK
+        string message
+        timestamptz created_at
     }
 
     AUDIT_LOGS {
@@ -512,17 +541,46 @@ erDiagram
         int user_id FK
         string action
         string resource_type
-        int resource_id
+        bigint resource_id
         string description
-        timestamp created_at
+        inet ip_address
+        timestamptz created_at
     }
 ```
 
-PostgreSQL foreign keys are used to maintain relationships between devices, metrics, alerts, incidents, users, and audit records.
+Foreign keys and `CHECK` constraints keep the data consistent:
+
+| When this is deleted | What happens |
+|---|---|
+| A device | Its metrics and alerts are deleted. If it has incidents, the delete is refused, so incident history is never lost. |
+| A user | Their refresh tokens are deleted. Their audit log entries, timeline comments, assignments and acknowledgements are kept, with the user set to `NULL`. |
+| An incident | Its timeline entries are deleted. |
+
+Allowed values for statuses, severities, roles and audit resource types are enforced by the database as well as by the Zod schemas. Indexes cover the hot queries: metrics by device and time, open alerts by device, and audit logs by time and resource.
 
 ---
 
 # API Overview
+
+## Auth
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/logout
+GET  /api/auth/me
+```
+
+## Users
+
+```text
+GET    /api/users
+GET    /api/users/:id
+POST   /api/users
+PUT    /api/users/:id
+DELETE /api/users/:id
+```
 
 ## Devices
 
@@ -539,16 +597,18 @@ DELETE /api/devices/:id
 ```text
 GET  /api/metrics
 GET  /api/metrics/:id
+GET  /api/metrics/device/:device_id
 POST /api/metrics
 ```
 
 ## Alerts
 
 ```text
-GET  /api/alerts
-GET  /api/alerts/:id
-POST /api/alerts
-PUT  /api/alerts/:id
+GET    /api/alerts
+GET    /api/alerts/:id
+POST   /api/alerts
+PUT    /api/alerts/:id
+DELETE /api/alerts/:id
 
 POST /api/alerts/:id/acknowledge
 ```
@@ -586,6 +646,9 @@ NetworkOperationsCenter/
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
+│   │   ├── db/
+│   │   │   ├── migrations/
+│   │   │   └── seed.js
 │   │   ├── middleware/
 │   │   ├── routes/
 │   │   ├── schemas/
@@ -625,11 +688,12 @@ NetworkOperationsCenter/
 | Icons | Lucide React |
 | Backend | Node.js, Express |
 | Database | PostgreSQL |
+| Migrations | node-pg-migrate |
 | Cache | Redis |
 | Real-time | Socket.IO |
 | Validation | Zod |
 | Authentication | JWT |
-| Testing | Postman |
+| Testing | Jest, Supertest, Postman |
 | Containerization | Docker, Docker Compose |
 | Version Control | Git, GitHub |
 
@@ -653,11 +717,53 @@ docker compose ps
 
 ---
 
-## 2. Start the backend
+## 2. Create the database tables
 
 ```bash
 cd backend
 npm install
+npm run migrate
+```
+
+This applies every migration in `backend/src/db/migrations/` that has not run yet. Applied migrations are recorded in the `pgmigrations` table, so running the command again only applies new ones.
+
+| Command | What it does |
+|---|---|
+| `npm run migrate` | Apply all pending migrations |
+| `npm run migrate:down` | Roll back the most recent migration |
+| `npm run migrate:create -- <name>` | Create a new, empty migration file |
+
+To change the schema, create a new migration. Never edit a migration that has already been applied.
+
+Then load the starter data:
+
+```bash
+npm run seed
+```
+
+`backend/src/db/seed.js` creates an admin user and four demo devices. It is safe to run more than once: rows that already exist are left alone. It refuses to run when `NODE_ENV=production`.
+
+Log in with the seeded admin account:
+
+| Email | Password |
+|---|---|
+| `admin@noc.local` | `ChangeMe123!` |
+
+To use your own credentials, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before seeding.
+
+If your local database already has tables created by hand, reset it first:
+
+```bash
+docker compose down -v
+docker compose up -d
+npm run migrate
+```
+
+---
+
+## 3. Start the backend
+
+```bash
 npm run dev
 ```
 
@@ -669,7 +775,7 @@ http://localhost:3000
 
 ---
 
-## 3. Start the frontend
+## 4. Start the frontend
 
 In another terminal:
 
@@ -687,7 +793,7 @@ http://localhost:5173
 
 ---
 
-## 4. Start the simulator
+## 5. Start the simulator
 
 In another terminal:
 
@@ -746,6 +852,7 @@ Some of the main things I worked through were:
 - Designing REST APIs around separate resources
 - Separating controllers, services, validation, and database access
 - Designing relational schemas with foreign keys
+- Versioning schema changes with database migrations
 - Handling partial updates safely
 - Validating API input with Zod
 - Simulating continuous device telemetry
@@ -783,6 +890,8 @@ The most important lesson has been that the individual technologies are not part
 - [x] Redis device caching
 - [x] Redis cache invalidation
 - [x] PostgreSQL persistence
+- [x] Database migrations
+- [x] Seed data for local development
 - [x] Docker Compose infrastructure
 
 ### Planned

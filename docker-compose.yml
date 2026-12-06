@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: noc_password
       POSTGRES_DB: noc_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
