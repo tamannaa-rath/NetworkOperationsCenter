@@ -33,6 +33,19 @@ async function getAssignableUsers() {
     return users.rows;
 }
 
+// True if the user exists and may be assigned incidents (same rules as getAssignableUsers).
+async function isAssignableUser(id) {
+    const result = await pool.query(
+        `SELECT 1
+         FROM users
+         WHERE id = $1
+           AND role IN ('admin', 'operator')
+           AND is_service_account = false`,
+        [id]
+    );
+    return result.rowCount > 0;
+}
+
 async function createNewUser(user) {
     const passwordHash = await bcrypt.hash(user.password, SALT_ROUNDS);
 
@@ -74,6 +87,7 @@ module.exports = {
     getAllUsers,
     getUserById,
     getAssignableUsers,
+    isAssignableUser,
     createNewUser,
     updateUser,
     deleteUser,

@@ -1,4 +1,5 @@
 const incidentService = require("../services/incidents.service");
+const userService = require("../services/user.service");
 
 
 // GET /api/incidents
@@ -85,6 +86,13 @@ async function assignIncident(req, res) {
     const id = Number(req.params.id);
 
     const user_id = req.body.user_id;
+
+    // Only admins and operators (not viewers or service accounts) can work on incidents.
+    if (!(await userService.isAssignableUser(user_id))) {
+        return res.status(400).json({
+            message: "This user cannot be assigned incidents"
+        });
+    }
 
     const incident =
         await incidentService.assignIncident(

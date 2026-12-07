@@ -14,8 +14,14 @@ jest.mock("../src/services/incidents.service", () => ({
     addIncidentComment: jest.fn(),
 }));
 
+// Assigning checks the assignee through the user service; mock it too.
+jest.mock("../src/services/user.service", () => ({
+    isAssignableUser: jest.fn(),
+}));
+
 const app = require("../src/app");
 const incidentService = require("../src/services/incidents.service");
+const userService = require("../src/services/user.service");
 
 describe("Incidents API", () => {
     beforeEach(() => {
@@ -177,6 +183,7 @@ describe("Incidents API", () => {
                 assigned_to: 7,
             };
 
+            userService.isAssignableUser.mockResolvedValue(true);
             incidentService.assignIncident.mockResolvedValue(
                 assignedIncident
             );
@@ -191,6 +198,24 @@ describe("Incidents API", () => {
             expect(response.status).toBe(200);
             expect(response.body).toEqual(assignedIncident);
             expect(incidentService.assignIncident).toHaveBeenCalledWith(1, 7);
+        });
+
+        test("rejects a user who cannot be assigned incidents", async () => {
+            userService.isAssignableUser.mockResolvedValue(false);
+
+            const response = await request(app)
+                .post("/api/incidents/1/assign")
+                .set("Authorization", authHeader())
+                .send({
+                    user_id: 3,
+                });
+
+            expect(response.status).toBe(400);
+            expect(response.body).toEqual({
+                message: "This user cannot be assigned incidents",
+            });
+            expect(userService.isAssignableUser).toHaveBeenCalledWith(3);
+            expect(incidentService.assignIncident).not.toHaveBeenCalled();
         });
     });
 
