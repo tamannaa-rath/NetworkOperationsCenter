@@ -34,22 +34,23 @@ async function seed() {
     try {
         await client.query("BEGIN");
 
-        const admin = await client.query(
-            `INSERT INTO users (name, email, password_hash, role)
-             VALUES ($1, $2, $3, 'admin')
-             ON CONFLICT (email) DO NOTHING
-             RETURNING id`,
-            ["NOC Admin", adminEmail, passwordHash]
-        );
+        const seedUsers = [
+            { name: "NOC Admin",    email: adminEmail,           role: "admin" },
+            { name: "NOC Operator", email: "operator@noc.local", role: "operator" },
+            { name: "NOC Viewer",   email: "viewer@noc.local",   role: "viewer" },
+        ];
 
-        console.log(
-            admin.rowCount > 0
-                ? `Created admin user ${adminEmail}`
-                : `Admin user ${adminEmail} already exists, left unchanged`
-        );
+        for (const u of seedUsers) {
+            const r = await client.query(
+                `INSERT INTO users (name, email, password_hash, role)
+                 VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (email) DO NOTHING`,
+                [u.name, u.email, passwordHash, u.role]
+            );
+            console.log(r.rowCount > 0 ? `Created ${u.role} ${u.email}` : `${u.email} already exists, left unchanged`);
+        }
 
         let devicesAdded = 0;
-
         for (const device of DEMO_DEVICES) {
             // devices has no unique column, so skip by IP address explicitly.
             const result = await client.query(
