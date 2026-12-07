@@ -38,7 +38,7 @@ async function registerUser(userData) {
             password_hash,
             role
         )
-        VALUES ($1, $2, $3, 'Viewer')
+        VALUES ($1, $2, $3, 'viewer')
         RETURNING id, name, email, role, created_at
         `,
         [

@@ -2,16 +2,15 @@ const express = require("express");
 const router = express.Router();
 const alertController = require("../controllers/alert.controller");
 const validate = require("../middleware/validate.middleware");
+const roles = require("../middleware/role.middleware");
+const { PERMISSIONS } = require("../config/permissions");
 const { createAlertSchema, updateAlertSchema, acknowledgeAlertSchema } = require("../schemas/alert.schema");
 
-router.get("/", alertController.getAlerts);
-router.get("/:id", alertController.getAlert);
+router.get("/", roles.requireRole(...PERMISSIONS.alerts.read), alertController.getAlerts);
+router.get("/:id", roles.requireRole(...PERMISSIONS.alerts.read), alertController.getAlert);
 
-router.post("/", validate(createAlertSchema), alertController.createAlert);
-router.post("/:id/acknowledge", validate(acknowledgeAlertSchema), alertController.acknowledgeAlert);
+router.put("/:id", roles.requireRole(...PERMISSIONS.alerts.manage), validate(updateAlertSchema), alertController.updateAlert);
 
-router.put("/:id", validate(updateAlertSchema), alertController.updateAlert);
-
-router.delete("/:id", alertController.deleteAlert);
+router.delete("/:id", roles.requireRole(...PERMISSIONS.alerts.manage), alertController.deleteAlert);
 
 module.exports = router;

@@ -32,4 +32,4 @@ Thumbs.db
 coverage/
 
 # Database backups
-*.sql / noc_dashboard_backup.sql
+noc_dashboard_backup.sql
