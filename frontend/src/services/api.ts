@@ -4,6 +4,17 @@ const API_BASE_URL =
 // Endpoints where a 401 means "wrong credentials", not "session expired".
 const AUTH_ENDPOINTS = ["/auth/login"];
 
+// Error that remembers the HTTP status, so callers can tell
+// "wrong password" (401) apart from "server is down" (500, network error).
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -32,11 +43,12 @@ async function apiRequest<T>(
       window.location.href = "/login";
     }
 
-    throw new Error("Session expired, please log in again");
+    throw new ApiError(401, "Session expired, please log in again");
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
+      response.status,
       `API request failed: ${response.status}`
     );
   }

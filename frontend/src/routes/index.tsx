@@ -1,34 +1,44 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import RequireAuth from "../components/RequireAuth";
 import AlertsPage from "../pages/AlertsPage";
 import AuditLogsPage from "../pages/AuditLogsPage";
 import DashboardPage from "../pages/DashboardPage";
 import DevicesPage from "../pages/DevicesPage";
 import IncidentsPage from "../pages/IncidentsPage";
+import LoginPage from "../pages/LoginPage";
 import MetricsPage from "../pages/MetricsPage";
 
 export const router = createBrowserRouter([
     {
+        path: "/login",
+        element: <LoginPage/>
+    },
+    {
         path: "/",
-        element: <DashboardPage/>
+        element: <RequireAuth><DashboardPage/></RequireAuth>
     },
     {
         path: "/alerts",
-        element: <AlertsPage/>
+        element: <RequireAuth><AlertsPage/></RequireAuth>
     },
     {
         path: "/audit-logs",
-        element: <AuditLogsPage/>
+        element: <RequireAuth><AuditLogsPage/></RequireAuth>
     },
     {
         path: "/devices",
-        element: <DevicesPage/>
+        element: <RequireAuth><DevicesPage/></RequireAuth>
     },
     {
         path: "/incidents",
-        element: <IncidentsPage/>
+        element: <RequireAuth><IncidentsPage/></RequireAuth>
     },
     {
         path: "/metrics",
-        element: <MetricsPage/>
+        element: <RequireAuth><MetricsPage/></RequireAuth>
+    },
+    {
+        path: "*",
+        element: <Navigate to="/" replace/>
     }
 ])
