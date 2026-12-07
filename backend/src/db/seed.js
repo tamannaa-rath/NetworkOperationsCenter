@@ -38,6 +38,8 @@ async function seed() {
             { name: "NOC Admin",    email: adminEmail,           role: "admin" },
             { name: "NOC Operator", email: "operator@noc.local", role: "operator" },
             { name: "NOC Viewer",   email: "viewer@noc.local",   role: "viewer" },
+            // Service account the device simulator logs in with.
+            { name: "Metrics Simulator", email: "simulator@noc.local", role: "operator" },
         ];
 
         for (const u of seedUsers) {

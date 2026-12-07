@@ -1,9 +1,58 @@
 const axios = require("axios");
 
-const API_URL = "http://localhost:3000/api";
+const API_URL = process.env.API_URL || "http://localhost:3000/api";
+
+// The simulator logs in like a user. Its account is created by the backend seed script.
+const SIMULATOR_EMAIL = process.env.SIMULATOR_EMAIL || "simulator@noc.local";
+const SIMULATOR_PASSWORD = process.env.SIMULATOR_PASSWORD || "ChangeMe123!";
+
+let accessToken = null;
+
+
+async function login() {
+    const response = await axios.post(`${API_URL}/auth/login`, {
+        email: SIMULATOR_EMAIL,
+        password: SIMULATOR_PASSWORD
+    });
+
+    accessToken = response.data.accessToken;
+
+    console.log(`Logged in as ${SIMULATOR_EMAIL}`);
+}
+
+
+// Sends a request with the access token. Tokens expire after 15 minutes,
+// so on a 401 it logs in again and retries the request once.
+async function authorizedRequest(config) {
+    if (!accessToken) {
+        await login();
+    }
+
+    try {
+        return await axios({
+            ...config,
+            headers: { Authorization: `Bearer ${accessToken}` }
+        });
+    } catch (error) {
+        if (error.response?.status !== 401) {
+            throw error;
+        }
+
+        await login();
+
+        return axios({
+            ...config,
+            headers: { Authorization: `Bearer ${accessToken}` }
+        });
+    }
+}
+
 
 async function getDevices() {
-    const response = await axios.get(`${API_URL}/devices`);
+    const response = await authorizedRequest({
+        method: "get",
+        url: `${API_URL}/devices`
+    });
 
     return response.data;
 }
@@ -112,10 +161,11 @@ async function startSimulator() {
                 const metric = generateMetric(device.id);
 
                 try {
-                    const response = await axios.post(
-                        `${API_URL}/metrics`,
-                        metric
-                    );
+                    const response = await authorizedRequest({
+                        method: "post",
+                        url: `${API_URL}/metrics`,
+                        data: metric
+                    });
 
                     console.log(
                         `[${device.hostname}]`,
