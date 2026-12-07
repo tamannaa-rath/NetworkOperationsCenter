@@ -6,7 +6,6 @@ const { authHeader } = require("./helpers/auth");
 jest.mock("../src/services/audit.service", () => ({
     getAllAuditLogs: jest.fn(),
     getAuditLogById: jest.fn(),
-    createAuditLog: jest.fn(),
 }));
 
 const app = require("../src/app");
@@ -82,34 +81,18 @@ describe("Audit Logs API", () => {
     });
 
     describe("POST /api/audit-logs", () => {
-        test("creates an audit log successfully", async () => {
-            const logData = {
-                action: "CREATE",
-                resource_type: "DEVICE",
-                resource_id: 5,
-                description: "Device created",
-                ip_address: "127.0.0.1",
-            };
-
-            const createdLog = {
-                id: 2,
-                user_id: 7,
-                ...logData,
-            };
-
-            auditService.createAuditLog.mockResolvedValue(createdLog);
-
+        test("is not available: clients cannot write audit logs", async () => {
             const response = await request(app)
                 .post("/api/audit-logs")
                 .set("Authorization", authHeader())
-                .send(logData);
+                .send({
+                    action: "CREATE",
+                    resource_type: "DEVICE",
+                    resource_id: 5,
+                    description: "Fake entry",
+                });
 
-            expect(response.status).toBe(201);
-            expect(response.body).toEqual(createdLog);
-            expect(auditService.createAuditLog).toHaveBeenCalledWith({
-                ...logData,
-                user_id: 7,
-            });
+            expect(response.status).toBe(404);
         });
     });
 });

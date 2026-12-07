@@ -1,6 +1,7 @@
 
 const request = require("supertest");
 const { authHeader } = require("./helpers/auth");
+const auditService = require("../src/services/audit.service");
 
 // Mock the incident service so tests don't access PostgreSQL.
 jest.mock("../src/services/incidents.service", () => ({
@@ -17,6 +18,11 @@ jest.mock("../src/services/incidents.service", () => ({
 // Assigning checks the assignee through the user service; mock it too.
 jest.mock("../src/services/user.service", () => ({
     isAssignableUser: jest.fn(),
+}));
+
+// Controllers write audit logs; mock it so tests don't access PostgreSQL.
+jest.mock("../src/services/audit.service", () => ({
+    logAction: jest.fn(),
 }));
 
 const app = require("../src/app");
@@ -198,6 +204,9 @@ describe("Incidents API", () => {
             expect(response.status).toBe(200);
             expect(response.body).toEqual(assignedIncident);
             expect(incidentService.assignIncident).toHaveBeenCalledWith(1, 7);
+                    expect(auditService.logAction).toHaveBeenCalledWith(
+            expect.anything(), "ASSIGN", "INCIDENT", 1, "Assigned to user 7"
+        );
         });
 
         test("rejects a user who cannot be assigned incidents", async () => {
@@ -216,6 +225,7 @@ describe("Incidents API", () => {
             });
             expect(userService.isAssignableUser).toHaveBeenCalledWith(3);
             expect(incidentService.assignIncident).not.toHaveBeenCalled();
+            expect(auditService.logAction).not.toHaveBeenCalled();
         });
     });
 

@@ -58,9 +58,28 @@ async function createAuditLog(logData) {
     return result.rows[0];
 }
 
+// RECORD AN ACTION DONE BY THE LOGGED-IN USER
+// The user and IP come from the request, so clients cannot fake them.
+// A failed log write is reported but never fails the user's request.
+async function logAction(req, action, resourceType, resourceId, description) {
+    try {
+        await createAuditLog({
+            user_id: req.user.id,
+            action,
+            resource_type: resourceType,
+            resource_id: resourceId,
+            description,
+            ip_address: req.ip
+        });
+    } catch (error) {
+        console.error("Failed to write audit log:", error.message);
+    }
+}
+
 
 module.exports = {
     getAllAuditLogs,
     getAuditLogById,
-    createAuditLog
+    createAuditLog,
+    logAction
 };

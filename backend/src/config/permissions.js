@@ -29,7 +29,6 @@ const PERMISSIONS = Object.freeze({
   }),
   auditLogs: Object.freeze({
     read: [ROLES.ADMIN],
-    create: [ROLES.ADMIN],
   }),
 });
 

@@ -1,4 +1,5 @@
 const userService = require("../services/user.service");
+const auditService = require("../services/audit.service");
 
 async function getUsers(req, res) {
     const users = await userService.getAllUsers();
@@ -21,6 +22,7 @@ async function getAssignableUsers(req, res) {
 async function createUser(req, res) {
     const user = req.body;
     const newUser = await userService.createNewUser(user);
+    await auditService.logAction(req, "CREATE", "USER", newUser.id, `Created user ${newUser.email} (${newUser.role})`);
     res.json(newUser);
 }
 
@@ -30,6 +32,7 @@ async function updateUser(req, res) {
     const updatedUser = await userService.updateUser(id, update);
     if(!updatedUser) 
         return res.status(404).send("User not found");
+    await auditService.logAction(req, "UPDATE", "USER", id, `Updated user ${updatedUser.email}`);
     res.json(updatedUser);
 }
 
@@ -38,6 +41,7 @@ async function deleteUser(req, res) {
     const result = await userService.deleteUser(id);
     if (!result) 
         return res.status(404).send("User not found");
+    await auditService.logAction(req, "DELETE", "USER", id, `Deleted user ${id}`);
     res.send("User deleted");
 }
 

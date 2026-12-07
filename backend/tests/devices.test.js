@@ -1,5 +1,6 @@
 const request = require("supertest");
 const { authHeader } = require("./helpers/auth");
+const auditService = require("../src/services/audit.service");
 
 // Replace the device service with a mock.
 jest.mock("../src/services/device.service", () => ({
@@ -8,6 +9,10 @@ jest.mock("../src/services/device.service", () => ({
     createNewDevice: jest.fn(),
     updateDevice: jest.fn(),
     deleteDevice: jest.fn(),
+}));
+// Controllers write audit logs; mock it so tests don't access PostgreSQL.
+jest.mock("../src/services/audit.service", () => ({
+    logAction: jest.fn(),
 }));
 
 const deviceService = require("../src/services/device.service");
@@ -92,6 +97,9 @@ describe("POST /api/devices", () => {
         expect(response.status).toBe(200);
         expect(response.body).toEqual(newDevice);
         expect(deviceService.createNewDevice).toHaveBeenCalledTimes(1);
+        expect(auditService.logAction).toHaveBeenCalledWith(
+          expect.anything(), "CREATE", "DEVICE", 3, "Created device server-01"
+      );
     });
 });
 

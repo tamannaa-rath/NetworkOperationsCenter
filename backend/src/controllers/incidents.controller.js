@@ -1,5 +1,6 @@
 const incidentService = require("../services/incidents.service");
 const userService = require("../services/user.service");
+const auditService = require("../services/audit.service");
 
 
 // GET /api/incidents
@@ -35,6 +36,8 @@ async function createIncident(req, res) {
     const newIncident =
         await incidentService.createIncident(incident);
 
+    await auditService.logAction(req, "CREATE", "INCIDENT", newIncident.id, `Created incident "${newIncident.title}"`);
+
     res.status(201).json(newIncident);
 }
 
@@ -57,6 +60,8 @@ async function updateIncident(req, res) {
         });
     }
 
+    await auditService.logAction(req, "UPDATE", "INCIDENT", id, `Updated incident "${updatedIncident.title}"`);
+
     res.json(updatedIncident);
 }
 
@@ -73,6 +78,8 @@ async function deleteIncident(req, res) {
             message: "Incident not found"
         });
     }
+
+    await auditService.logAction(req, "DELETE", "INCIDENT", id, `Deleted incident "${deletedIncident.title}"`);
 
     res.json({
         message: "Incident deleted successfully",
@@ -106,6 +113,8 @@ async function assignIncident(req, res) {
         });
     }
 
+    await auditService.logAction(req, "ASSIGN", "INCIDENT", id, `Assigned to user ${user_id}`);
+
     res.json(incident);
 }
 
@@ -127,6 +136,8 @@ async function resolveIncident(req, res) {
             message: "Incident not found"
         });
     }
+
+    await auditService.logAction(req, "RESOLVE", "INCIDENT", id, `Resolved: ${resolution}`);
 
     res.json(incident);
 }
@@ -151,6 +162,8 @@ async function addComment(req, res) {
             message: "Incident not found"
         });
     }
+
+    await auditService.logAction(req, "COMMENT", "INCIDENT", id, "Added a comment");
 
     res.status(201).json(comment);
 }

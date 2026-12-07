@@ -1,5 +1,7 @@
 const request = require("supertest");
 const { authHeader } = require("./helpers/auth");
+const auditService = require("../src/services/audit.service");
+
 
 // Mock the user service so tests don't access PostgreSQL.
 jest.mock("../src/services/user.service", () => ({
@@ -9,6 +11,11 @@ jest.mock("../src/services/user.service", () => ({
     createNewUser: jest.fn(),
     updateUser: jest.fn(),
     deleteUser: jest.fn(),
+}));
+
+// Controllers write audit logs; mock it so tests don't access PostgreSQL.
+jest.mock("../src/services/audit.service", () => ({
+    logAction: jest.fn(),
 }));
 
 const app = require("../src/app");
@@ -87,6 +94,9 @@ describe("Users API", () => {
             expect(response.status).toBe(200);
             expect(response.body).toEqual(newUser);
             expect(userService.createNewUser).toHaveBeenCalledTimes(1);
+            expect(auditService.logAction).toHaveBeenCalledWith(
+              expect.anything(), "CREATE", "USER", 2, "Created user newuser@example.com (Viewer)"
+          );
         });
     });
 

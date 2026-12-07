@@ -1,4 +1,5 @@
 const alertService = require("../services/alert.service");
+const auditService = require("../services/audit.service");
 const { getIO } = require("../socket/socket");
 
 // GET /api/alerts
@@ -32,6 +33,8 @@ async function createAlert(req, res) {
     const newAlert =
         await alertService.createAlert(alert);
 
+    await auditService.logAction(req, "CREATE", "ALERT", newAlert.id, `Created alert ${newAlert.id}`);
+
     res.status(201).json(newAlert);
 }
 
@@ -49,6 +52,7 @@ async function updateAlert(req, res) {
             message: "Alert not found"
         });
     }
+    await auditService.logAction(req, "UPDATE", "ALERT", id, `Updated alert ${id}`);
     const io = getIO();
     io.emit("alert:updated", updatedAlert);
     res.json(updatedAlert);
@@ -67,6 +71,8 @@ async function deleteAlert(req, res) {
             message: "Alert not found"
         });
     }
+
+    await auditService.logAction(req, "DELETE", "ALERT", id, `Deleted alert ${id}`);
 
     res.json({
         message: "Alert deleted successfully",
@@ -92,6 +98,8 @@ async function acknowledgeAlert(req, res) {
             message: "Alert not found"
         });
     }
+
+    await auditService.logAction(req, "ACKNOWLEDGE", "ALERT", id, `Acknowledged alert ${id}`);
 
     const io = getIO();
 

@@ -1,6 +1,7 @@
 
 const request = require("supertest");
 const { authHeader } = require("./helpers/auth");
+const auditService = require("../src/services/audit.service");
 
 // Mock the alert service so tests don't access the database.
 jest.mock("../src/services/alert.service", () => ({
@@ -10,6 +11,11 @@ jest.mock("../src/services/alert.service", () => ({
     updateAlert: jest.fn(),
     deleteAlert: jest.fn(),
     acknowledgeAlert: jest.fn(),
+}));
+
+// Controllers write audit logs; mock it so tests don't access PostgreSQL.
+jest.mock("../src/services/audit.service", () => ({
+    logAction: jest.fn(),
 }));
 
 // Mock Socket.IO because update and acknowledge emit events.
@@ -158,6 +164,9 @@ describe("Alerts API", () => {
             expect(response.status).toBe(200);
             expect(response.body).toEqual(acknowledgedAlert);
             expect(alertService.acknowledgeAlert).toHaveBeenCalledWith(1, 7);
+            expect(auditService.logAction).toHaveBeenCalledWith(
+              expect.anything(), "ACKNOWLEDGE", "ALERT", 1, "Acknowledged alert 1"
+          );
         });
     });
 
