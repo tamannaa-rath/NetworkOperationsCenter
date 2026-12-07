@@ -8,7 +8,7 @@ export interface Metric {
   network_throughput: number;
   latency: number;
   packet_loss: number;
-  timestamp: string;
+  recorded_at: string;
 }
 
 export interface CreateMetricRequest {

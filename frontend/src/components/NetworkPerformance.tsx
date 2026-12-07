@@ -44,7 +44,7 @@ function NetworkPerformance({
         <ResponsiveContainer width="100%" height="100%">
         <LineChart
         data={metrics.map((metric) => ({
-            time: new Date(metric.timestamp).toLocaleTimeString([], {
+            time: new Date(metric.recorded_at).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit"
             }),

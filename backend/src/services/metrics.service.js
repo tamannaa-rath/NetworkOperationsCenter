@@ -11,7 +11,7 @@ async function getAllMetrics() {
         FROM metrics
         JOIN devices
             ON metrics.device_id = devices.id
-        ORDER BY metrics.timestamp DESC
+        ORDER BY metrics.recorded_at DESC
         `
     );
 
@@ -41,7 +41,7 @@ async function getMetricsByDeviceId(device_id) {
         SELECT *
         FROM metrics
         WHERE device_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY recorded_at DESC
         `,
         [device_id]
     );
