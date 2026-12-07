@@ -1,7 +1,7 @@
 import {
   Activity,
   Bell,
-  ChevronDown,
+  LogOut,
   Settings,
   RefreshCw,
 } from "lucide-react";
@@ -10,6 +10,7 @@ import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getAlerts } from "../services/alert.service";
 import socket from "../services/socket";
+import { getCurrentUser, logout } from "../services/auth.service";
 
 const tabs = [
   {
@@ -39,6 +40,8 @@ const tabs = [
 ];
 
 function Header() {
+
+  const user = getCurrentUser();
 
   const [activeAlertCount, setActiveAlertCount] = useState(0);
 
@@ -168,10 +171,26 @@ function Header() {
         <div className="topbar-user">
 
           <div className="user-avatar">
-            A
+            {user?.name.charAt(0).toUpperCase() ?? "?"}
           </div>
 
-          <ChevronDown size={14} />
+          <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+            <span style={{ fontSize: 12, fontWeight: 600 }}>
+              {user?.name ?? "Unknown user"}
+            </span>
+            <span style={{ fontSize: 10, opacity: 0.75, textTransform: "capitalize" }}>
+              {user?.role}
+            </span>
+          </div>
+
+          <button
+            className="topbar-icon"
+            onClick={logout}
+            title="Log out"
+            aria-label="Log out"
+          >
+            <LogOut size={16} />
+          </button>
 
         </div>
 
