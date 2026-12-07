@@ -141,10 +141,13 @@ async function handleViewIncident(id: number) {
     }
 
     try {
-      const updatedIncident = await resolveIncident(
+      await resolveIncident(
         selectedIncident.id,
         resolution
       );
+
+      // Reload the incident: the resolve response has no hostname or assignee name.
+      const updatedIncident = await getIncidentById(selectedIncident.id);
 
       setIncidents((currentIncidents) =>
         currentIncidents.map((incident) =>
