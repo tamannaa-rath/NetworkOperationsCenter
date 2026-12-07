@@ -75,7 +75,7 @@ function AlertsPage() {
 
     try {
 
-      const updatedAlert = await acknowledgeAlert(id, 2); // Temporary user_id, replace with actual user ID in production
+      const updatedAlert = await acknowledgeAlert(id);
 
       setAlerts((currentAlerts) =>
         currentAlerts.map((alert) =>

@@ -21,7 +21,3 @@ export interface UpdateAlertRequest {
   message?: string;
   status?: "ACTIVE" | "ACKNOWLEDGED" | "RESOLVED";
 }
-
-export interface AcknowledgeAlertRequest {
-  user_id: number;
-}

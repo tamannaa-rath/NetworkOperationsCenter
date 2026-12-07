@@ -36,6 +36,5 @@ export interface ResolveIncidentRequest {
 }
 
 export interface AddIncidentCommentRequest {
-  user_id: number;
   message: string;
 }
