@@ -21,6 +21,18 @@ async function getUserById(id) {
     return user.rows[0];
 }
 
+// People who can work on incidents: admins and operators, excluding service accounts.
+async function getAssignableUsers() {
+    const users = await pool.query(
+        `SELECT id, name, role
+         FROM users
+         WHERE role IN ('admin', 'operator')
+           AND is_service_account = false
+         ORDER BY name`
+    );
+    return users.rows;
+}
+
 async function createNewUser(user) {
     const passwordHash = await bcrypt.hash(user.password, SALT_ROUNDS);
 
@@ -61,6 +73,7 @@ async function deleteUser(id){
 module.exports = {
     getAllUsers,
     getUserById,
+    getAssignableUsers,
     createNewUser,
     updateUser,
     deleteUser,

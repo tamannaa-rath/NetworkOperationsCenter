@@ -52,6 +52,12 @@ async function seed() {
             console.log(r.rowCount > 0 ? `Created ${u.role} ${u.email}` : `${u.email} already exists, left unchanged`);
         }
 
+        // Mark the simulator as a service account so it is not offered as an incident assignee.
+        await client.query(
+            "UPDATE users SET is_service_account = true WHERE email = $1",
+            ["simulator@noc.local"]
+        );
+
         let devicesAdded = 0;
         for (const device of DEMO_DEVICES) {
             // devices has no unique column, so skip by IP address explicitly.

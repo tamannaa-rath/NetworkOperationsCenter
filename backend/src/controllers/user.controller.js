@@ -13,6 +13,11 @@ async function getUser(req, res) {
     res.json(user);
 }
 
+async function getAssignableUsers(req, res) {
+    const users = await userService.getAssignableUsers();
+    res.json(users);
+}
+
 async function createUser(req, res) {
     const user = req.body;
     const newUser = await userService.createNewUser(user);
@@ -39,6 +44,7 @@ async function deleteUser(req, res) {
 module.exports = {
     getUsers,
     getUser,
+    getAssignableUsers,
     createUser,
     updateUser,
     deleteUser,

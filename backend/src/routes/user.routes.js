@@ -7,6 +7,9 @@ const { PERMISSIONS } = require("../config/permissions");
 const userSchema = require("../schemas/user.schema");
 
 router.get("/", roles.requireRole(...PERMISSIONS.users.read), userController.getUsers);
+// Must stay above "/:id", or Express would treat "assignable" as an id.
+// Anyone who can assign incidents may see who they can be assigned to.
+router.get("/assignable", roles.requireRole(...PERMISSIONS.incidents.manage), userController.getAssignableUsers);
 router.get("/:id", roles.requireRole(...PERMISSIONS.users.read), userController.getUser);
 
 router.post("/", roles.requireRole(...PERMISSIONS.users.manage), validate(userSchema), userController.createUser);

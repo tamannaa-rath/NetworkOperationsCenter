@@ -1,4 +1,3 @@
-
 const request = require("supertest");
 const { authHeader } = require("./helpers/auth");
 
@@ -6,6 +5,7 @@ const { authHeader } = require("./helpers/auth");
 jest.mock("../src/services/user.service", () => ({
     getAllUsers: jest.fn(),
     getUserById: jest.fn(),
+    getAssignableUsers: jest.fn(),
     createNewUser: jest.fn(),
     updateUser: jest.fn(),
     deleteUser: jest.fn(),
@@ -119,6 +119,34 @@ describe("Users API", () => {
                 password: "testpass123",
                 role: "viewer",
             });
+        });
+    });
+
+    describe("GET /api/users/assignable", () => {
+        test("returns assignable users to an operator", async () => {
+            const mockUsers = [
+                { id: 1, name: "NOC Admin", role: "admin" },
+                { id: 2, name: "NOC Operator", role: "operator" },
+            ];
+
+            userService.getAssignableUsers.mockResolvedValue(mockUsers);
+
+            const response = await request(app)
+                .get("/api/users/assignable")
+                .set("Authorization", authHeader("operator"));
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual(mockUsers);
+            expect(userService.getAssignableUsers).toHaveBeenCalledTimes(1);
+        });
+
+        test("returns 403 for a viewer", async () => {
+            const response = await request(app)
+                .get("/api/users/assignable")
+                .set("Authorization", authHeader("viewer"));
+
+            expect(response.status).toBe(403);
+            expect(userService.getAssignableUsers).not.toHaveBeenCalled();
         });
     });
 
