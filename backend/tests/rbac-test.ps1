@@ -24,9 +24,7 @@
 
     What to expect right now:
     - In admin-only mode, the viewer and operator register checks will fail until you add authorize("admin") to the register route.
-    - If you pick public registration, remove authenticate from that route and run with -RegisterMode public.
-
-    
+    - If you pick public registration, remove authenticate from that route and run with -RegisterMode public.    
 #>
 
 param(
