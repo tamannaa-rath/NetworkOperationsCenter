@@ -128,7 +128,7 @@ async function resolveIncident(req, res) {
 async function addComment(req, res) {
     const id = Number(req.params.id);
 
-    const user_id = req.body.user_id;
+    const user_id = req.user.id;
     const message = req.body.message;
 
     const comment =

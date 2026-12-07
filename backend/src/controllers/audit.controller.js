@@ -29,7 +29,7 @@ async function getAuditLog(req, res) {
 
 // POST /api/audit-logs
 async function createAuditLog(req, res) {
-    const logData = req.body;
+    const logData = { ...req.body, user_id: req.user.id };
 
     const newLog =
         await auditService.createAuditLog(logData);

@@ -40,8 +40,6 @@ const resolveIncidentSchema = z.object({
 
 
 const addIncidentCommentSchema = z.object({
-    user_id: z.number().int().positive(),
-
     message: z.string().trim().min(1)
 });
 

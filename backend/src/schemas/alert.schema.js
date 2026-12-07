@@ -31,7 +31,7 @@ const updateAlertSchema = z.object({
 
 
 const acknowledgeAlertSchema = z.object({
-    user_id: z.number().int().positive()
+    
 });
 
 

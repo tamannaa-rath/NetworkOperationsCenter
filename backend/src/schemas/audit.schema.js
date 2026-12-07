@@ -2,10 +2,6 @@ const { z } = require("zod");
 
 
 const createAuditLogSchema = z.object({
-    user_id: z.number()
-        .int()
-        .positive(),
-
     action: z.string()
         .trim()
         .min(1)

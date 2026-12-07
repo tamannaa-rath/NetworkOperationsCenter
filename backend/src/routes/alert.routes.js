@@ -11,6 +11,9 @@ router.get("/:id", roles.requireRole(...PERMISSIONS.alerts.read), alertControlle
 
 router.put("/:id", roles.requireRole(...PERMISSIONS.alerts.manage), validate(updateAlertSchema), alertController.updateAlert);
 
+router.post("/", roles.requireRole(...PERMISSIONS.alerts.manage), validate(createAlertSchema), alertController.createAlert);
+router.post("/:id/acknowledge", roles.requireRole(...PERMISSIONS.alerts.manage), validate(acknowledgeAlertSchema), alertController.acknowledgeAlert);
+
 router.delete("/:id", roles.requireRole(...PERMISSIONS.alerts.manage), alertController.deleteAlert);
 
 module.exports = router;
