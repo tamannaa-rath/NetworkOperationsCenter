@@ -7,6 +7,7 @@ import {
 } from "../services/alert.service";
 import type { Alert } from "../types/alert.types";
 import socket from "../services/socket";
+import { can } from "../services/permissions";
 
 function AlertsPage() {
   console.log("Socket object:", socket);
@@ -230,7 +231,7 @@ function AlertsPage() {
                         </td>
 
                         <td>
-                          {alert.status === "ACTIVE" && (
+                          {can("alerts.manage") && alert.status === "ACTIVE" && ( 
                             <button
                               className="device-action-button"
                               type="button"
@@ -239,7 +240,7 @@ function AlertsPage() {
                               Acknowledge
                             </button>
                           )}
-                          {alert.status === "ACKNOWLEDGED" && (
+                            {can("alerts.manage") && alert.status === "ACKNOWLEDGED" && ( 
                             <button
                               className="device-action-button"
                               type="button"

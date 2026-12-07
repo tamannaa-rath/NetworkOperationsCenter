@@ -12,6 +12,8 @@ import { resolveIncident, assignIncident, getIncidentById, getIncidents } from "
 
 import type { Incident } from "../types/incidents.types";
 
+import { can } from "../services/permissions";
+
 
 function IncidentsPage() {
 
@@ -423,7 +425,7 @@ async function handleViewIncident(id: number) {
 
               <div className="incident-actions">
 
-                {selectedIncident.status !== "RESOLVED" && (
+                {can("incidents.manage") && selectedIncident.status !== "RESOLVED" && (
                   <>
                     <button
                       type="button"

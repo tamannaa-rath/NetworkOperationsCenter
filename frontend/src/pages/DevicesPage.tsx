@@ -11,6 +11,8 @@ import {
 
 import Header from "../components/Header";
 
+import { can } from "../services/permissions";
+
 import { 
   getDevices,
   createDevice,
@@ -181,13 +183,15 @@ function DevicesPage() {
           </div>
 
 
-          <button
-            className="primary-button"
-            onClick={() => setShowAddDevice(true)}
-          >
-            <Plus size={15} />
-            Add Device
-          </button>
+            {can("devices.write") && (
+            <button
+              className="primary-button"
+              onClick={() => setShowAddDevice(true)}
+            >
+              <Plus size={15} />
+              Add Device
+            </button>
+          )}
 
         </div>
 
@@ -302,29 +306,33 @@ function DevicesPage() {
                       <td>
                         <div className="device-action-buttons">
 
-                          <button
-                            className="device-action-button"
-                            type="button"
-                            onClick={() => {
-                              setEditingDevice(device);
+                            {can("devices.write") && (
+                            <button
+                              className="device-action-button"
+                              type="button"
+                              onClick={() => {
+                                setEditingDevice(device);
 
-                              setHostname(device.hostname);
-                              setIpAddress(device.ip_address);
-                              setStatus(device.status);
+                                setHostname(device.hostname);
+                                setIpAddress(device.ip_address);
+                                setStatus(device.status);
 
-                              setShowAddDevice(true);
-                            }}
-                          >
-                            <Pencil size={14} />
-                          </button>
+                                setShowAddDevice(true);
+                              }}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
 
-                          <button
-                            className="device-action-button delete"
-                            type="button"
-                            onClick={() => handleDeleteDevice(device.id)}
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {can("devices.delete") && (
+                            <button
+                              className="device-action-button delete"
+                              type="button"
+                              onClick={() => handleDeleteDevice(device.id)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
 
                         </div>
                       </td>

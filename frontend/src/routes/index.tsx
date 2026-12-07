@@ -23,11 +23,11 @@ export const router = createBrowserRouter([
     },
     {
         path: "/audit-logs",
-        element: <RequireAuth><AuditLogsPage/></RequireAuth>
+        element: <RequireAuth permission="auditLogs.read"><AuditLogsPage/></RequireAuth>
     },
     {
         path: "/devices",
-        element: <RequireAuth><DevicesPage/></RequireAuth>
+        element: <RequireAuth ><DevicesPage/></RequireAuth>
     },
     {
         path: "/incidents",

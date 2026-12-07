@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { getAlerts } from "../services/alert.service";
 import socket from "../services/socket";
 import { getCurrentUser, logout } from "../services/auth.service";
+import { can } from "../services/permissions";
 
 const tabs = [
   {
@@ -33,9 +34,10 @@ const tabs = [
     name: "Metrics",
     path: "/metrics",
   },
-  {
+    {
     name: "Audit Logs",
     path: "/audit-logs",
+    adminOnly: true,
   },
 ];
 
@@ -98,7 +100,9 @@ function Header() {
       {/* Navigation */}
       <nav className="top-navigation">
 
-        {tabs.map((tab) => (
+          {tabs
+            .filter((tab) => !tab.adminOnly || can("auditLogs.read"))
+            .map((tab) => (
           <NavLink
             key={tab.path}
             to={tab.path}
