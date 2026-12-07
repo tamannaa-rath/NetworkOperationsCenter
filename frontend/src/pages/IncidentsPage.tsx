@@ -12,6 +12,10 @@ import { resolveIncident, assignIncident, getIncidentById, getIncidents } from "
 
 import type { Incident } from "../types/incidents.types";
 
+import { getAssignableUsers } from "../services/user.service";
+
+import type { AssignableUser } from "../types/user.types";
+
 import { can } from "../services/permissions";
 
 
@@ -28,6 +32,7 @@ function IncidentsPage() {
   const [selectedUser, setSelectedUser] = useState("");
   const [showResolveForm, setShowResolveForm] = useState(false);
   const [resolution, setResolution] = useState("");
+  const [assignableUsers, setAssignableUsers] = useState<AssignableUser[]>([]);
 
   // LOAD INCIDENTS WHEN THE COMPONENT MOUNTS
   useEffect(() => {
@@ -47,6 +52,31 @@ function IncidentsPage() {
 
     loadIncidents();
   }, []);
+
+
+  // LOAD THE USERS AN INCIDENT CAN BE ASSIGNED TO
+  // Only for roles that can assign; the endpoint returns 403 to everyone else.
+  useEffect(() => {
+    if (!can("incidents.manage")) {
+      return;
+    }
+
+    getAssignableUsers()
+      .then(setAssignableUsers)
+      .catch((error) => console.error(error));
+  }, []);
+
+
+  // SHOW THE ASSIGNEE'S NAME INSTEAD OF THEIR ID
+  function assigneeName(userId: number | null) {
+    if (userId === null) {
+      return "Unassigned";
+    }
+
+    const user = assignableUsers.find((u) => u.id === userId);
+
+    return user ? user.name : `User #${userId}`;
+  }
 
   
   // FILTER INCIDENTS BASED ON SEARCH QUERY
@@ -105,7 +135,11 @@ async function handleViewIncident(id: number) {
         )
       );
 
-      setSelectedIncident(updatedIncident);
+      // The assign response has no hostname, so keep the one already shown.
+      setSelectedIncident({
+        ...selectedIncident,
+        ...updatedIncident,
+      });
 
       setShowAssignForm(false);
       setSelectedUser("");
@@ -325,7 +359,7 @@ async function handleViewIncident(id: number) {
 
 
                     <td>
-                      {incident.assigned_to || "Unassigned"}
+                      {assigneeName(incident.assigned_to)}
                     </td>
 
 
@@ -393,7 +427,7 @@ async function handleViewIncident(id: number) {
                 <div>
                   <span>Assigned To</span>
                   <strong>
-                    {selectedIncident.assigned_to ?? "Unassigned"}
+                    {assigneeName(selectedIncident.assigned_to)}
                   </strong>
                 </div>
 
@@ -456,7 +490,11 @@ async function handleViewIncident(id: number) {
                     }
                   >
                     <option value="">Select user</option>
-                    <option value="2">User 2</option>
+                    {assignableUsers.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name} ({user.role})
+                      </option>
+                    ))}
                   </select>
 
                   <div className="incident-form-actions">
