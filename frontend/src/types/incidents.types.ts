@@ -7,6 +7,7 @@ export interface Incident {
   device_id: number;
   hostname: string;
   assigned_to: number | null;
+  assigned_to_name: string | null;
   created_at: string;
   assigned_at: string | null;
   resolved_at: string | null;

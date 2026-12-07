@@ -7,10 +7,13 @@ async function getAllIncidents() {
         `
         SELECT
             incidents.*,
-            devices.hostname
+            devices.hostname,
+            users.name AS assigned_to_name
         FROM incidents
         JOIN devices
             ON incidents.device_id = devices.id
+        LEFT JOIN users
+            ON incidents.assigned_to = users.id
         ORDER BY incidents.created_at DESC
         `
     );
@@ -24,10 +27,13 @@ async function getIncidentById(id) {
         `
         SELECT
             incidents.*,
-            devices.hostname
+            devices.hostname,
+            users.name AS assigned_to_name
         FROM incidents
         JOIN devices
             ON incidents.device_id = devices.id
+        LEFT JOIN users
+            ON incidents.assigned_to = users.id
         WHERE incidents.id = $1
         `,
         [id]

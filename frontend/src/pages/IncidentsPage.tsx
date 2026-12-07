@@ -66,18 +66,6 @@ function IncidentsPage() {
       .catch((error) => console.error(error));
   }, []);
 
-
-  // SHOW THE ASSIGNEE'S NAME INSTEAD OF THEIR ID
-  function assigneeName(userId: number | null) {
-    if (userId === null) {
-      return "Unassigned";
-    }
-
-    const user = assignableUsers.find((u) => u.id === userId);
-
-    return user ? user.name : `User #${userId}`;
-  }
-
   
   // FILTER INCIDENTS BASED ON SEARCH QUERY
   const filteredIncidents = incidents.filter((incident) => {
@@ -119,27 +107,23 @@ async function handleViewIncident(id: number) {
     }
 
     try {
-      const updatedIncident = await assignIncident(
+      await assignIncident(
         selectedIncident.id,
         Number(selectedUser)
       );
 
+      // Reload the incident: the assign response has no hostname or assignee name.
+      const updatedIncident = await getIncidentById(selectedIncident.id);
+
       setIncidents((currentIncidents) =>
         currentIncidents.map((incident) =>
           incident.id === updatedIncident.id
-            ? {
-                ...incident,
-                ...updatedIncident,
-              }
+            ? updatedIncident
             : incident
         )
       );
 
-      // The assign response has no hostname, so keep the one already shown.
-      setSelectedIncident({
-        ...selectedIncident,
-        ...updatedIncident,
-      });
+      setSelectedIncident(updatedIncident);
 
       setShowAssignForm(false);
       setSelectedUser("");
@@ -359,7 +343,7 @@ async function handleViewIncident(id: number) {
 
 
                     <td>
-                      {assigneeName(incident.assigned_to)}
+                      {incident.assigned_to_name ?? "Unassigned"}
                     </td>
 
 
@@ -427,7 +411,7 @@ async function handleViewIncident(id: number) {
                 <div>
                   <span>Assigned To</span>
                   <strong>
-                    {assigneeName(selectedIncident.assigned_to)}
+                    {selectedIncident.assigned_to_name ?? "Unassigned"}
                   </strong>
                 </div>
 
