@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Mock the user service so tests don't access PostgreSQL.
 jest.mock("../src/services/user.service", () => ({
@@ -32,7 +33,8 @@ describe("Users API", () => {
             userService.getAllUsers.mockResolvedValue(mockUsers);
 
             const response = await request(app)
-                .get("/api/users");
+                .get("/api/users")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockUsers);
@@ -52,7 +54,8 @@ describe("Users API", () => {
             userService.getUserById.mockResolvedValue(mockUser);
 
             const response = await request(app)
-                .get("/api/users/1");
+                .get("/api/users/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockUser);
@@ -73,6 +76,7 @@ describe("Users API", () => {
 
             const response = await request(app)
                 .post("/api/users")
+                .set("Authorization", authHeader())
                 .send({
                     name: "New User",
                     email: "newuser@example.com",
@@ -99,6 +103,7 @@ describe("Users API", () => {
 
             const response = await request(app)
                 .put("/api/users/1")
+                .set("Authorization", authHeader())
                 .send({
                     name: "Updated User",
                     email: "updated@example.com",
@@ -122,7 +127,8 @@ describe("Users API", () => {
             userService.deleteUser.mockResolvedValue(true);
 
             const response = await request(app)
-                .delete("/api/users/1");
+                .delete("/api/users/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.text).toBe("User deleted");

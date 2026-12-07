@@ -1,4 +1,5 @@
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Replace the device service with a mock.
 jest.mock("../src/services/device.service", () => ({
@@ -36,7 +37,8 @@ describe("GET /api/devices", () => {
         deviceService.getAllDevices.mockResolvedValue(mockDevices);
 
         const response = await request(app)
-            .get("/api/devices");
+            .get("/api/devices")
+            .set("Authorization", authHeader());
 
         expect(response.status).toBe(200);
         expect(response.body).toEqual(mockDevices);
@@ -57,7 +59,8 @@ describe("GET /api/devices/:id", () => {
         deviceService.getDeviceById.mockResolvedValue(mockDevice);
 
         const response = await request(app)
-            .get("/api/devices/1");
+            .get("/api/devices/1")
+            .set("Authorization", authHeader());
 
         expect(response.status).toBe(200);
         expect(response.body).toEqual(mockDevice);
@@ -79,6 +82,7 @@ describe("POST /api/devices", () => {
 
         const response = await request(app)
             .post("/api/devices")
+            .set("Authorization", authHeader())
             .send({
                 hostname: "server-01",
                 ip_address: "192.168.1.3",
@@ -106,6 +110,7 @@ describe("PUT /api/devices/:id", () => {
 
         const response = await request(app)
             .put("/api/devices/1")
+            .set("Authorization", authHeader())
             .send({
                 hostname: "router-updated",
                 ip_address: "192.168.1.10",
@@ -129,7 +134,8 @@ describe("DELETE /api/devices/:id", () => {
         deviceService.deleteDevice.mockResolvedValue(true);
 
         const response = await request(app)
-            .delete("/api/devices/1");
+            .delete("/api/devices/1")
+            .set("Authorization", authHeader());
 
         expect(response.status).toBe(200);
         expect(response.body).toEqual({

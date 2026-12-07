@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Mock the metrics service so tests don't access PostgreSQL.
 jest.mock("../src/services/metrics.service", () => ({
@@ -41,7 +42,8 @@ describe("Metrics API", () => {
             metricsService.getAllMetrics.mockResolvedValue(mockMetrics);
 
             const response = await request(app)
-                .get("/api/metrics");
+                .get("/api/metrics")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockMetrics);
@@ -65,7 +67,8 @@ describe("Metrics API", () => {
             metricsService.getMetricById.mockResolvedValue(mockMetric);
 
             const response = await request(app)
-                .get("/api/metrics/1");
+                .get("/api/metrics/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockMetric);
@@ -93,7 +96,8 @@ describe("Metrics API", () => {
             );
 
             const response = await request(app)
-                .get("/api/metrics/device/5");
+                .get("/api/metrics/device/5")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockMetrics);
@@ -118,6 +122,7 @@ describe("Metrics API", () => {
 
             const response = await request(app)
                 .post("/api/metrics")
+                .set("Authorization", authHeader())
                 .send({
                     device_id: 1,
                     cpu_usage: 45,

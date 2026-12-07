@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Mock the audit service so tests don't access PostgreSQL.
 jest.mock("../src/services/audit.service", () => ({
@@ -33,7 +34,8 @@ describe("Audit Logs API", () => {
             auditService.getAllAuditLogs.mockResolvedValue(mockLogs);
 
             const response = await request(app)
-                .get("/api/audit-logs");
+                .get("/api/audit-logs")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockLogs);
@@ -56,7 +58,8 @@ describe("Audit Logs API", () => {
             auditService.getAuditLogById.mockResolvedValue(mockLog);
 
             const response = await request(app)
-                .get("/api/audit-logs/1");
+                .get("/api/audit-logs/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockLog);
@@ -67,7 +70,8 @@ describe("Audit Logs API", () => {
             auditService.getAuditLogById.mockResolvedValue(null);
 
             const response = await request(app)
-                .get("/api/audit-logs/999");
+                .get("/api/audit-logs/999")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(404);
             expect(response.body).toEqual({
@@ -80,7 +84,6 @@ describe("Audit Logs API", () => {
     describe("POST /api/audit-logs", () => {
         test("creates an audit log successfully", async () => {
             const logData = {
-                user_id: 1,
                 action: "CREATE",
                 resource_type: "DEVICE",
                 resource_id: 5,
@@ -90,6 +93,7 @@ describe("Audit Logs API", () => {
 
             const createdLog = {
                 id: 2,
+                user_id: 7,
                 ...logData,
             };
 
@@ -97,11 +101,15 @@ describe("Audit Logs API", () => {
 
             const response = await request(app)
                 .post("/api/audit-logs")
+                .set("Authorization", authHeader())
                 .send(logData);
 
             expect(response.status).toBe(201);
             expect(response.body).toEqual(createdLog);
-            expect(auditService.createAuditLog).toHaveBeenCalledWith(logData);
+            expect(auditService.createAuditLog).toHaveBeenCalledWith({
+                ...logData,
+                user_id: 7,
+            });
         });
     });
 });

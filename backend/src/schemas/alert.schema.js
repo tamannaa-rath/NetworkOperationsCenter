@@ -30,9 +30,10 @@ const updateAlertSchema = z.object({
 });
 
 
+// Acknowledge takes no body today; add optional fields here later (e.g. a note).
 const acknowledgeAlertSchema = z.object({
     
-});
+}).optional();
 
 
 module.exports = {

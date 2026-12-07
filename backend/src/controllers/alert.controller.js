@@ -79,7 +79,7 @@ async function deleteAlert(req, res) {
 async function acknowledgeAlert(req, res) {
 
     const id = Number(req.params.id);
-    const user_id = req.body.user_id;
+    const user_id = req.user.id;
 
     const updatedAlert =
         await alertService.acknowledgeAlert(

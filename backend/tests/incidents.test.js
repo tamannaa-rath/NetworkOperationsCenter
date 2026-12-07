@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Mock the incident service so tests don't access PostgreSQL.
 jest.mock("../src/services/incidents.service", () => ({
@@ -39,7 +40,8 @@ describe("Incidents API", () => {
             );
 
             const response = await request(app)
-                .get("/api/incidents");
+                .get("/api/incidents")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockIncidents);
@@ -63,7 +65,8 @@ describe("Incidents API", () => {
             );
 
             const response = await request(app)
-                .get("/api/incidents/1");
+                .get("/api/incidents/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockIncident);
@@ -86,6 +89,7 @@ describe("Incidents API", () => {
 
             const response = await request(app)
                 .post("/api/incidents")
+                .set("Authorization", authHeader())
                 .send({
                     title: "High CPU usage",
                     description: "CPU usage exceeded the threshold",
@@ -116,6 +120,7 @@ describe("Incidents API", () => {
 
             const response = await request(app)
                 .put("/api/incidents/1")
+                .set("Authorization", authHeader())
                 .send({
                     title: "CPU usage critical",
                     description: "CPU usage remains above the threshold",
@@ -148,7 +153,8 @@ describe("Incidents API", () => {
             );
 
             const response = await request(app)
-                .delete("/api/incidents/1");
+                .delete("/api/incidents/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual({
@@ -177,6 +183,7 @@ describe("Incidents API", () => {
 
             const response = await request(app)
                 .post("/api/incidents/1/assign")
+                .set("Authorization", authHeader())
                 .send({
                     user_id: 7,
                 });
@@ -205,6 +212,7 @@ describe("Incidents API", () => {
 
             const response = await request(app)
                 .post("/api/incidents/1/resolve")
+                .set("Authorization", authHeader())
                 .send({
                     resolution: "Restarted the affected service",
                 });
@@ -231,8 +239,8 @@ describe("Incidents API", () => {
 
             const response = await request(app)
                 .post("/api/incidents/1/comments")
+                .set("Authorization", authHeader())
                 .send({
-                    user_id: 7,
                     message: "Investigating the affected server",
                 });
 

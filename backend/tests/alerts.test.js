@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 
 // Mock the alert service so tests don't access the database.
 jest.mock("../src/services/alert.service", () => ({
@@ -48,7 +49,8 @@ describe("Alerts API", () => {
             alertService.getAllAlerts.mockResolvedValue(mockAlerts);
 
             const response = await request(app)
-                .get("/api/alerts");
+                .get("/api/alerts")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockAlerts);
@@ -69,7 +71,8 @@ describe("Alerts API", () => {
             alertService.getAlertById.mockResolvedValue(mockAlert);
 
             const response = await request(app)
-                .get("/api/alerts/1");
+                .get("/api/alerts/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(mockAlert);
@@ -91,6 +94,7 @@ describe("Alerts API", () => {
 
             const response = await request(app)
                 .post("/api/alerts")
+                .set("Authorization", authHeader())
                 .send({
                     device_id: 1,
                     severity: "CRITICAL",
@@ -117,6 +121,7 @@ describe("Alerts API", () => {
 
             const response = await request(app)
                 .put("/api/alerts/1")
+                .set("Authorization", authHeader())
                 .send({
                     severity: "WARNING",
                     message: "High memory usage detected",
@@ -148,9 +153,7 @@ describe("Alerts API", () => {
 
             const response = await request(app)
                 .post("/api/alerts/1/acknowledge")
-                .send({
-                    user_id: 7,
-                });
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual(acknowledgedAlert);
@@ -171,7 +174,8 @@ describe("Alerts API", () => {
             alertService.deleteAlert.mockResolvedValue(deletedAlert);
 
             const response = await request(app)
-                .delete("/api/alerts/1");
+                .delete("/api/alerts/1")
+                .set("Authorization", authHeader());
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual({

@@ -1,5 +1,6 @@
 
 const request = require("supertest");
+const { authHeader } = require("./helpers/auth");
 const jwt = require("jsonwebtoken");
 
 // Mock the auth service so tests don't access PostgreSQL or Redis.
@@ -32,6 +33,7 @@ describe("Auth API", () => {
 
             const response = await request(app)
                 .post("/api/auth/register")
+                .set("Authorization", authHeader())
                 .send({
                     name: "Test User",
                     email: "test@example.com",
