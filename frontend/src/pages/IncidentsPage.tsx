@@ -24,7 +24,6 @@ function IncidentsPage() {
   const [selectedSeverity, setSelectedSeverity] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
   const [showAssignForm, setShowAssignForm] = useState(false);
   const [selectedUser, setSelectedUser] = useState("");
   const [showResolveForm, setShowResolveForm] = useState(false);
@@ -70,18 +69,15 @@ function IncidentsPage() {
 
 
 // GET INCIDENT DETAILS WHEN AN INCIDENT IS SELECTED
+// GET INCIDENT DETAILS WHEN AN INCIDENT IS SELECTED
 async function handleViewIncident(id: number) {
   try {
-    setDetailsLoading(true);
-
     const incident = await getIncidentById(id);
 
     setSelectedIncident(incident);
   } catch (error) {
     console.error(error);
     setError("Failed to load incident");
-  } finally {
-    setDetailsLoading(false);
   }
 }
 

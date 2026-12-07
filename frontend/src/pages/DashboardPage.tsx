@@ -8,8 +8,6 @@ import {
 
 import Header from "../components/Header";
 import NetworkPerformance from "../components/NetworkPerformance";
-import AlertsBySeverity from "../components/AlertsBySeverity";
-import DevicesByStatus from "../components/DevicesByStatus";
 import RecentAlerts from "../components/RecentAlerts";
 import OpenIncidents from "../components/OpenIncidents";
 import TopDevices from "../components/TopDevices";

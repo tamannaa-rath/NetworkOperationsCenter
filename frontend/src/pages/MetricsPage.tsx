@@ -1,7 +1,6 @@
 import {
   Activity,
   Cpu,
-  HardDrive,
   MemoryStick,
   Network,
 } from "lucide-react";

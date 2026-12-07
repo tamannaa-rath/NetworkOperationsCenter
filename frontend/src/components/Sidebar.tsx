@@ -5,7 +5,6 @@ import {
   ClipboardList,
   LayoutDashboard,
   Server,
-  Settings,
   Shield,
   Users,
 } from "lucide-react";
