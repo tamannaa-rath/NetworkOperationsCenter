@@ -444,7 +444,7 @@ devices
 metrics
 alerts
 incidents
-incident_timeline
+incident_comments
 audit_logs
 ```
 
@@ -456,14 +456,14 @@ erDiagram
     USERS ||--o{ REFRESH_TOKENS : holds
     USERS ||--o{ AUDIT_LOGS : creates
     USERS ||--o{ INCIDENTS : assigned_to
-    USERS ||--o{ INCIDENT_TIMELINE : writes
+    USERS ||--o{ INCIDENT_COMMENTS : writes
     USERS ||--o{ ALERTS : acknowledges
 
     DEVICES ||--o{ METRICS : produces
     DEVICES ||--o{ ALERTS : generates
     DEVICES ||--o{ INCIDENTS : affects
 
-    INCIDENTS ||--o{ INCIDENT_TIMELINE : contains
+    INCIDENTS ||--o{ INCIDENT_COMMENTS : contains
 
     USERS {
         int id PK
@@ -528,7 +528,7 @@ erDiagram
         string resolution
     }
 
-    INCIDENT_TIMELINE {
+    INCIDENT_COMMENTS {
         bigint id PK
         int incident_id FK
         int user_id FK

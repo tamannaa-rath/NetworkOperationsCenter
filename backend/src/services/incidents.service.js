@@ -175,7 +175,7 @@ async function addIncidentComment(
 
     const result = await pool.query(
         `
-        INSERT INTO incident_timeline (
+        INSERT INTO incident_comments (
             incident_id,
             user_id,
             message
