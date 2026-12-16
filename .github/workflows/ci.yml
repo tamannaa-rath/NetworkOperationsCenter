@@ -1,0 +1,166 @@
+# Runs on every push and pull request. GitHub shows a green tick when all
+# three jobs pass and a red cross, with the failing step, when any of them fails.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# If you push again before the previous run finishes, cancel the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # 1. The 45 Jest + Supertest API tests. No database needed: they mock the services.
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+
+  # 2. A fresh PostgreSQL and Redis: run the migrations and the seed, start the
+  #    real server and check a few requests end to end.
+  database:
+    name: Migrations, seed and smoke test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: noc_user
+          POSTGRES_PASSWORD: noc_password
+          POSTGRES_DB: noc_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noc_user -d noc_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PORT: 3000
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: noc_user
+      DB_PASSWORD: noc_password
+      DB_NAME: noc_db
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-only-secret
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Apply migrations to an empty database
+        run: npm run migrate
+
+      - name: Run migrations again (must apply nothing)
+        run: npm run migrate
+
+      - name: Seed
+        run: npm run seed
+
+      - name: Seed again (must not fail or duplicate rows)
+        run: npm run seed
+
+      - name: Start the server
+        run: |
+          node src/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:3000/api/devices; then exit 0; fi
+            sleep 1
+          done
+          echo "Server did not start within 30 seconds"
+          exit 1
+
+      - name: Smoke test the API
+        run: |
+          set -e
+          API=http://localhost:3000/api
+
+          # Without a token, data routes must refuse the request.
+          status=$(curl -s -o /dev/null -w "%{http_code}" $API/devices)
+          test "$status" = "401" || { echo "Expected 401 without a token, got $status"; exit 1; }
+
+          # Log in as the seeded simulator account.
+          TOKEN=$(curl -sf -X POST $API/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"simulator@noc.local","password":"ChangeMe123!"}' \
+            | node -pe 'JSON.parse(require("fs").readFileSync(0)).accessToken')
+
+          # The seed created 4 devices.
+          devices=$(curl -sf $API/devices -H "Authorization: Bearer $TOKEN" \
+            | node -pe 'JSON.parse(require("fs").readFileSync(0)).length')
+          test "$devices" = "4" || { echo "Expected 4 devices, got $devices"; exit 1; }
+
+          # A metrics batch is stored.
+          inserted=$(curl -sf -X POST $API/metrics/batch \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"metrics":[{"device_id":1,"cpu_usage":10,"memory_usage":10,"disk_usage":10,"network_throughput":1,"latency":1,"packet_loss":0}]}' \
+            | node -pe 'JSON.parse(require("fs").readFileSync(0)).inserted')
+          test "$inserted" = "1" || { echo "Expected 1 metric inserted, got $inserted"; exit 1; }
+
+          echo "Smoke test passed"
+
+      - name: Show the server log if anything failed
+        if: failure()
+        run: cat server.log || true
+
+
+  # 3. Lint and production build of the React app.
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
