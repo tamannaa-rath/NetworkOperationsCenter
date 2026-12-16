@@ -1,5 +1,7 @@
 # Network Operations Center Dashboard
 
+![CI](https://github.com/tamannaa-rath/NetworkOperationsCenter/actions/workflows/ci.yml/badge.svg)
+
 A real-time Network Operations Center dashboard for monitoring devices, tracking network performance, managing alerts and incidents, and keeping an audit trail of system activity.
 
 I built this project to go beyond a typical CRUD dashboard. The goal was to understand what happens behind a monitoring system: how telemetry enters the system, how it is stored, how abnormal conditions become alerts, and how those events reach an operator in real time.
