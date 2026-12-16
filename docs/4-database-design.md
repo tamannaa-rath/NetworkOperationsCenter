@@ -2,266 +2,229 @@
 
 ## Overview
 
-The MVP database is designed to support:
+The application stores its data in PostgreSQL 16. The schema supports:
 
-* Authentication & Authorization
-* Device Monitoring
-* Metrics Collection
-* Alert Management
-* Incident Management
-* Audit Logging
+* Authentication and authorization (users, roles, refresh tokens)
+* Device inventory
+* Metrics collection
+* Alert management
+* Incident management, with comments
+* Audit logging
 
-
-# Entities
-
-The MVP consists of the following entities:
-
-* Role
-* User
-* Device
-* Metric
-* Alert
-* Incident
-* AuditLog
+**Source of truth:** the schema is created by the SQL migrations in [`backend/src/db/migrations/`](../backend/src/db/migrations/), applied in filename order by `npm run migrate`. If this document and a migration ever disagree, the migration is correct.
 
 ---
 
 # Entity Relationship Diagram
 
-```text
-Role
- |
- | 1:N
- |
-User
- | \
- |  \
- |   \ 1:N
- |    \
- |   AuditLog
- |
- | 1:N
- |
-Incident
+```mermaid
+erDiagram
 
+    USERS ||--o{ REFRESH_TOKENS : holds
+    USERS |o--o{ DEVICES : created_by
+    USERS |o--o{ ALERTS : acknowledged_by
+    USERS |o--o{ INCIDENTS : assigned_to
+    USERS |o--o{ INCIDENT_COMMENTS : writes
+    USERS |o--o{ AUDIT_LOGS : performs
 
-Device
- |     \
- | 1:N  \
- |       \ 1:N
-Metric    \
-           Alert
+    DEVICES ||--o{ METRICS : produces
+    DEVICES ||--o{ ALERTS : raises
+    DEVICES ||--o{ INCIDENTS : affects
 
+    INCIDENTS ||--o{ INCIDENT_COMMENTS : contains
 ```
+
+`||` means exactly one, `|o` means zero or one (the column can be `NULL`), and `o{` means zero or more.
 
 ---
 
-# Relationships
+# Relationships and Delete Behaviour
 
-| Relationship        | Description                                  |
-| ------------------- | -------------------------------------------- |
-| Role 1 → N User     | One role can be assigned to many users       |
-| User 1 → N Incident | One user can be assigned multiple incidents  |
-| User 1 → N AuditLog | One user can generate many audit log entries |
-| Device 1 → N Metric | One device generates many metrics over time  |
-| Device 1 → N Alert  | One device can generate many alerts          |
+| Relationship | Foreign key | When the parent row is deleted |
+| --- | --- | --- |
+| User → Refresh tokens | `refresh_tokens.user_id` | Tokens are deleted (`CASCADE`) |
+| User → Devices created | `devices.created_by` | Device kept, `created_by` set to `NULL` |
+| User → Alerts acknowledged | `alerts.acknowledged_by` | Alert kept, `acknowledged_by` set to `NULL` |
+| User → Incidents assigned | `incidents.assigned_to` | Incident kept, `assigned_to` set to `NULL` |
+| User → Incident comments | `incident_comments.user_id` | Comment kept, `user_id` set to `NULL` |
+| User → Audit logs | `audit_logs.user_id` | Log entry kept, `user_id` set to `NULL` |
+| Device → Metrics | `metrics.device_id` | Metrics are deleted (`CASCADE`) |
+| Device → Alerts | `alerts.device_id` | Alerts are deleted (`CASCADE`) |
+| Device → Incidents | `incidents.device_id` | Incidents are deleted (`CASCADE`) |
+| Incident → Comments | `incident_comments.incident_id` | Comments are deleted (`CASCADE`) |
+
+Deleting a user never deletes the history they created. Deleting a device removes everything recorded about it.
 
 ---
 
 # Tables
 
-## roles
-
-### Purpose
-
-Stores user roles and permissions.
-
-### Columns
-
-| Column     | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| name       | VARCHAR   |
-| created_at | TIMESTAMP |
-
-### Example Entry
-
-| id       | name  |      created_at      |
-| -------- | ----- | -------------------- |
-| role_001 | Admin |  2026-06-22 14:35:1  |
-
----
+All timestamps are `TIMESTAMPTZ` (stored in UTC) and default to `NOW()`.
 
 ## users
 
-### Purpose
+People who sign in to the dashboard, plus service accounts such as the metrics simulator.
 
-Stores dashboard users.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| name | VARCHAR(100) | Required |
+| email | VARCHAR(255) | Required, unique |
+| password_hash | TEXT | Required; bcrypt hash, never returned by the API |
+| role | VARCHAR(20) | `admin`, `operator` or `viewer`; default `viewer` |
+| is_service_account | BOOLEAN | Default `false`; service accounts cannot be assigned incidents |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
 
-### Columns
+Indexes: `role`.
 
-| Column        | Type      |
-| ------------- | --------- |
-| id            | UUID      |
-| name          | VARCHAR   |
-| email         | VARCHAR   |
-| password_hash | VARCHAR   |
-| role_id       | UUID      |
-| created_at    | TIMESTAMP |
+## refresh_tokens
 
-### Example Entry
+Long-lived sign-in sessions. Only a SHA-256 hash of each token is stored.
 
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| user_id | INTEGER | Required, references `users` |
+| token_hash | TEXT | Required, unique |
+| expires_at | TIMESTAMPTZ | Required |
+| revoked_at | TIMESTAMPTZ | Set when the token is used or the user logs out |
+| created_at | TIMESTAMPTZ | |
 
-| id       | name         | email               | role_id  | created_at          |
-|----------|--------------|---------------------|----------|---------------------|
-| user_001 | Tamanna Rath | tamanna@example.com | role_001 | 2026-06-22 14:35:12 |
-
-
----
+Indexes: `user_id`.
 
 ## devices
 
-### Purpose
+The monitored network inventory.
 
-Stores monitored infrastructure devices.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| hostname | VARCHAR(255) | Required |
+| ip_address | VARCHAR(45) | Required, unique; long enough for IPv6 |
+| status | VARCHAR(20) | `active`, `inactive` or `maintenance`; default `active` |
+| created_by | INTEGER | References `users` |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
 
-### Columns
-
-| Column     | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| hostname   | VARCHAR   |
-| ip_address | VARCHAR   |
-| status     | VARCHAR   |
-| location   | VARCHAR   |
-| created_at | TIMESTAMP |
-
-
-### Example Entry
-
-| id         | hostname      | ip_address | status | location  | created_at          |
-|------------|-------------- |------------|--------|---------- |---------------------|
-| device_001 | web-server-01 | 10.0.0.12  | Online | Mumbai DC | 2026-06-22 14:40:00 |
-
-
----
+Indexes: `status`, `created_by`.
 
 ## metrics
 
-### Purpose
+Telemetry samples, one row per device per reading. This is the fastest-growing table.
 
-Stores historical monitoring metrics.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| device_id | INTEGER | Required, references `devices` |
+| cpu_usage | NUMERIC(5,2) | Required, 0–100 (%) |
+| memory_usage | NUMERIC(5,2) | Required, 0–100 (%) |
+| disk_usage | NUMERIC(5,2) | Required, 0–100 (%) |
+| network_throughput | NUMERIC(12,2) | Required, ≥ 0 (Mbps) |
+| latency | NUMERIC(10,2) | Required, ≥ 0 (ms) |
+| packet_loss | NUMERIC(5,2) | Required, 0–100 (%) |
+| recorded_at | TIMESTAMPTZ | |
 
-### Columns
-
-| Column       | Type      |
-| ------------ | --------- |
-| id           | UUID      |
-| device_id    | UUID      |
-| cpu_usage    | FLOAT     |
-| memory_usage | FLOAT     |
-| disk_usage   | FLOAT     |
-| latency      | FLOAT     |
-| packet_loss  | FLOAT     |
-| recorded_at  | TIMESTAMP |
-
-### Example Entry
-
-| id         | device_id  | cpu_usage | memory_usage | disk_usage | latency | packet_loss | recorded_at         |
-|------------|------------|-----------|--------------|------------|---------|-------------|---------------------|
-| metric_001 | device_001 | 65.2      | 48.7         | 72.1       | 18.4    | 0.2         | 2026-06-22 14:45:00 |
-
----
+Indexes: `(device_id, recorded_at DESC)`, which serves "latest metrics for a device".
 
 ## alerts
 
-### Purpose
+Abnormal conditions detected by the alert engine.
 
-Stores alerts generated by monitoring rules.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| device_id | INTEGER | Required, references `devices` |
+| severity | VARCHAR(20) | `WARNING` or `CRITICAL` |
+| message | TEXT | Required |
+| status | VARCHAR(20) | `ACTIVE`, `ACKNOWLEDGED` or `RESOLVED`; default `ACTIVE` |
+| acknowledged_by | INTEGER | References `users` |
+| acknowledged_at | TIMESTAMPTZ | |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
 
-### Columns
-
-| Column     | Type      |
-| ---------- | --------- |
-| id         | UUID      |
-| device_id  | UUID      |
-| severity   | VARCHAR   |
-| message    | TEXT      |
-| status     | VARCHAR   |
-| created_at | TIMESTAMP |
-
-
-### Example Entry
-
-| id        | device_id  | severity | message                  | status | created_at          |
-|-----------|------------|----------|--------------------------|--------|---------------------|
-| alert_001 | device_001 | Critical | CPU usage exceeded 90%   | Open   | 2026-06-22 14:46:13 |
-
----
+Indexes: `device_id`, `status`, `severity`, `acknowledged_by`.
 
 ## incidents
 
-### Purpose
+Operational problems that need investigation. One incident can cover several alerts.
 
-Stores operational incidents requiring investigation.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| title | VARCHAR(200) | Required |
+| description | TEXT | Required |
+| severity | VARCHAR(20) | `WARNING` or `CRITICAL` |
+| status | VARCHAR(20) | `OPEN`, `IN_PROGRESS` or `RESOLVED`; default `OPEN` |
+| device_id | INTEGER | Required, references `devices` |
+| assigned_to | INTEGER | References `users` |
+| assigned_at | TIMESTAMPTZ | Set when the incident is assigned |
+| resolution | TEXT | What fixed it; set when resolved |
+| resolved_at | TIMESTAMPTZ | |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
 
-### Columns
+Indexes: `device_id`, `status`, `assigned_to`.
 
-| Column      | Type      |
-| ----------- | --------- |
-| id          | UUID      |
-| title       | VARCHAR   |
-| description | TEXT      |
-| status      | VARCHAR   |
-| assignee_id | UUID      |
-| created_at  | TIMESTAMP |
-| resolved_at | TIMESTAMP |
+## incident_comments
 
-### Example Entry
+The discussion timeline of an incident.
 
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| incident_id | INTEGER | Required, references `incidents` |
+| user_id | INTEGER | References `users` |
+| message | TEXT | Required |
+| created_at | TIMESTAMPTZ | |
 
-| id           | title                  | description                  | status | assignee_id | created_at          | resolved_at |
-|--------------|------------------------|------------------------------|--------|-------------|---------------------|-------------|
-| incident_001 | Database Latency Spike | Investigating slow queries   | Open   | user_001    | 2026-06-22 14:47:55 | NULL        |
-
----
+Indexes: `(incident_id, created_at)` for reading a timeline in order, `user_id`.
 
 ## audit_logs
 
-### Purpose
+A record of every change made through the API, written by the backend itself.
 
-Stores a history of important user actions.
+| Column | Type | Rules |
+| --- | --- | --- |
+| id | SERIAL | Primary key |
+| user_id | INTEGER | References `users`; `NULL` for system actions |
+| action | VARCHAR(100) | Required, for example `DEVICE_CREATED` |
+| resource_type | VARCHAR(20) | `USER`, `DEVICE`, `ALERT`, `INCIDENT` or `METRIC` |
+| resource_id | INTEGER | Required |
+| description | TEXT | Required |
+| ip_address | VARCHAR(45) | Address the request came from |
+| created_at | TIMESTAMPTZ | |
 
-### Columns
+Indexes: `user_id`, `(resource_type, resource_id)`, `created_at DESC`.
 
-| Column      | Type      |
-| ----------- | --------- |
-| id          | UUID      |
-| user_id     | UUID      |
-| action      | VARCHAR   |
-| entity_type | VARCHAR   |
-| entity_id   | UUID      |
-| created_at  | TIMESTAMP |
+---
 
-### Example Entry
+# Migration History
 
-| id        | user_id  | action            | entity_type | entity_id | created_at          |
-|-----------|----------|------------------ |-------------|-----------|---------------------|
-| audit_001 | user_001 | ACKNOWLEDGE_ALERT | Alert       | alert_001 | 2026-06-22 14:48:30 |
+| File | Change |
+| --- | --- |
+| `001_create_users.sql` | `users` table |
+| `002_create_devices.sql` | `devices` table |
+| `003_create_metrics.sql` | `metrics` table |
+| `004_create_alerts.sql` | `alerts` table |
+| `005_create_incidents.sql` | `incidents` and `incident_comments` tables |
+| `006_create_audit_logs.sql` | `audit_logs` table |
+| `007_create_refresh_tokens.sql` | `refresh_tokens` table |
+| `008_add_service_account_flag_to_users.sql` | `users.is_service_account` |
+| `009_add_assigned_at_to_incidents.sql` | `incidents.assigned_at` |
+
+Applied migrations are recorded in the `schema_migrations` table. To change the schema, add a new numbered file; never edit one that has already been applied.
 
 ---
 
 # Future Schema Evolution
 
-The following entities may be introduced in later versions:
+Entities that later versions may add:
 
-* Alert Rules
-* Device Groups
-* Incident Comments
-* Notifications
-* Maintenance Windows
+* Alert rules (thresholds stored in the database instead of code)
+* Device groups and sites
+* Notification channels
+* Maintenance windows
 * Teams
 * Tenants
-* SLA Policies
-
-These are intentionally excluded from the MVP to keep the initial system simple and focused.
+* SLA policies

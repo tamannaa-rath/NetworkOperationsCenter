@@ -431,11 +431,9 @@ This gives the API a simple read-through caching pattern while keeping PostgreSQ
 
 # Database Design
 
-PostgreSQL is the persistent source of truth for the application.
+PostgreSQL is the persistent source of truth for the application. The schema is created and versioned with SQL migrations in `backend/src/db/migrations/`, one file per change.
 
-The schema is created and versioned with migrations in `backend/src/db/migrations/`, one file per change. Those files are the authoritative definition of every table, column, constraint and index; the diagram below is a summary.
-
-The current schema contains:
+The schema contains:
 
 ```text
 users
@@ -448,115 +446,26 @@ incident_comments
 audit_logs
 ```
 
-The main relationships can be thought of as:
-
 ```mermaid
 erDiagram
 
     USERS ||--o{ REFRESH_TOKENS : holds
-    USERS ||--o{ AUDIT_LOGS : creates
-    USERS ||--o{ INCIDENTS : assigned_to
-    USERS ||--o{ INCIDENT_COMMENTS : writes
-    USERS ||--o{ ALERTS : acknowledges
+    USERS |o--o{ DEVICES : created_by
+    USERS |o--o{ ALERTS : acknowledged_by
+    USERS |o--o{ INCIDENTS : assigned_to
+    USERS |o--o{ INCIDENT_COMMENTS : writes
+    USERS |o--o{ AUDIT_LOGS : performs
 
     DEVICES ||--o{ METRICS : produces
-    DEVICES ||--o{ ALERTS : generates
+    DEVICES ||--o{ ALERTS : raises
     DEVICES ||--o{ INCIDENTS : affects
 
     INCIDENTS ||--o{ INCIDENT_COMMENTS : contains
-
-    USERS {
-        int id PK
-        string name
-        string email UK
-        string password_hash
-        string role
-        timestamptz created_at
-    }
-
-    REFRESH_TOKENS {
-        bigint id PK
-        int user_id FK
-        string token_hash UK
-        timestamptz expires_at
-        timestamptz revoked_at
-        timestamptz created_at
-    }
-
-    DEVICES {
-        int id PK
-        string hostname
-        inet ip_address
-        string status
-        timestamptz created_at
-    }
-
-    METRICS {
-        bigint id PK
-        int device_id FK
-        decimal cpu_usage
-        decimal memory_usage
-        decimal disk_usage
-        decimal network_throughput
-        decimal latency
-        decimal packet_loss
-        timestamptz timestamp
-    }
-
-    ALERTS {
-        bigint id PK
-        int device_id FK
-        string severity
-        string message
-        string status
-        timestamptz created_at
-        timestamptz acknowledged_at
-        int acknowledged_by FK
-    }
-
-    INCIDENTS {
-        int id PK
-        string title
-        string description
-        string severity
-        string status
-        int device_id FK
-        int assigned_to FK
-        timestamptz created_at
-        timestamptz assigned_at
-        timestamptz resolved_at
-        string resolution
-    }
-
-    INCIDENT_COMMENTS {
-        bigint id PK
-        int incident_id FK
-        int user_id FK
-        string message
-        timestamptz created_at
-    }
-
-    AUDIT_LOGS {
-        bigint id PK
-        int user_id FK
-        string action
-        string resource_type
-        bigint resource_id
-        string description
-        inet ip_address
-        timestamptz created_at
-    }
 ```
 
-Foreign keys and `CHECK` constraints keep the data consistent:
+Foreign keys and `CHECK` constraints keep the data consistent. Deleting a user keeps the history they created (their references become `NULL`); deleting a device deletes its metrics, alerts and incidents. Allowed values for statuses, severities, roles and audit resource types are enforced by the database as well as by the Zod schemas.
 
-| When this is deleted | What happens |
-|---|---|
-| A device | Its metrics and alerts are deleted. If it has incidents, the delete is refused, so incident history is never lost. |
-| A user | Their refresh tokens are deleted. Their audit log entries, timeline comments, assignments and acknowledgements are kept, with the user set to `NULL`. |
-| An incident | Its timeline entries are deleted. |
-
-Allowed values for statuses, severities, roles and audit resource types are enforced by the database as well as by the Zod schemas. Indexes cover the hot queries: metrics by device and time, open alerts by device, and audit logs by time and resource.
+Every table, column, constraint and index is described in [docs/4-database-design.md](docs/4-database-design.md).
 
 ---
 
@@ -740,15 +649,9 @@ npm install
 npm run migrate
 ```
 
-This applies every migration in `backend/src/db/migrations/` that has not run yet. Applied migrations are recorded in the `pgmigrations` table, so running the command again only applies new ones.
+This applies every `.sql` file in `backend/src/db/migrations/` that has not run yet, in filename order. Applied migrations are recorded in the `schema_migrations` table, so running the command again only applies new ones.
 
-| Command | What it does |
-|---|---|
-| `npm run migrate` | Apply all pending migrations |
-| `npm run migrate:down` | Roll back the most recent migration |
-| `npm run migrate:create -- <name>` | Create a new, empty migration file |
-
-To change the schema, create a new migration. Never edit a migration that has already been applied.
+To change the schema, add a new file with the next number, for example `010_add_location_to_devices.sql`. Never edit a migration that has already been applied.
 
 Then load the starter data:
 
@@ -756,15 +659,18 @@ Then load the starter data:
 npm run seed
 ```
 
-`backend/src/db/seed.js` creates an admin user and four demo devices. It is safe to run more than once: rows that already exist are left alone. It refuses to run when `NODE_ENV=production`.
+`backend/src/db/seed.js` creates one user per role, a service account for the simulator, and four demo devices. It is safe to run more than once: rows that already exist are left alone. It refuses to run when `NODE_ENV=production`.
 
-Log in with the seeded admin account:
+Seeded accounts (all use the password `ChangeMe123!`):
 
-| Email | Password |
-|---|---|
-| `admin@noc.local` | `ChangeMe123!` |
+| Email | Role | Use |
+|---|---|---|
+| `admin@noc.local` | admin | Full access |
+| `operator@noc.local` | operator | Handle alerts and incidents |
+| `viewer@noc.local` | viewer | Read-only |
+| `simulator@noc.local` | operator (service account) | Used by the simulator and benchmarks to send metrics |
 
-To use your own credentials, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before seeding.
+To use your own admin email or a different password, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `backend/.env` before seeding.
 
 If your local database already has tables created by hand, reset it first:
 
