@@ -1,0 +1,53 @@
+{
+  "environment": {
+    "date": "2026-12-16T09:39:44.246Z",
+    "commit": "2aeb19f",
+    "cpu": "AMD Ryzen 7 7730U with Radeon Graphics         ",
+    "cpuCores": 16,
+    "memoryGB": 14,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v22.22.3"
+  },
+  "options": {
+    "mode": "both",
+    "connections": 20,
+    "duration": 30,
+    "warmup": 5,
+    "batch-size": 100,
+    "alert-percent": 0
+  },
+  "results": [
+    {
+      "mode": "single",
+      "metricsPerRequest": 1,
+      "connections": 20,
+      "seconds": 30.05,
+      "requestsPerSecond": 512.01,
+      "metricsPerSecond": 512,
+      "latencyMs": {
+        "p50": 38,
+        "p90": 43,
+        "p99": 54,
+        "max": 131
+      },
+      "okRequests": 15386,
+      "failedRequests": 0
+    },
+    {
+      "mode": "batch",
+      "metricsPerRequest": 100,
+      "connections": 20,
+      "seconds": 30.13,
+      "requestsPerSecond": 222.24,
+      "metricsPerSecond": 22224,
+      "latencyMs": {
+        "p50": 65,
+        "p90": 141,
+        "p99": 462,
+        "max": 923
+      },
+      "okRequests": 6696,
+      "failedRequests": 0
+    }
+  ]
+}

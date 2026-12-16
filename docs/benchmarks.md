@@ -46,14 +46,18 @@ Useful options (add after `--`, for example `npm run ingest:compare -- --connect
 
 ### Results
 
-Machine: _CPU, cores, RAM, OS_ · Node _version_ · Commit _hash_ · Date _YYYY-MM-DD_
+Machine: AMD Ryzen 7 7730U (8 cores / 16 threads), 14 GB RAM, Windows 11, PostgreSQL and Redis in Docker Desktop · Node v22.22.3 · Commit `2aeb19f` · Date 2026-12-16
+
+Median of 3 runs, 20 connections, 30 seconds per mode, 0 failed requests.
 
 | Mode | Metrics stored / s | Requests / s | p50 latency | p99 latency |
 |---|---|---|---|---|
-| Single | | | | |
-| Batch (100 per request) | | | | |
+| Single | 534 | 534.47 | 36 ms | 61 ms |
+| Batch (100 per request) | 29,268 | 292.68 | 58 ms | 166 ms |
 
-Speed-up from batching: **_x_×**
+Speed-up from batching: **54.8×**
+
+Raw results: [`benchmarks/results/`](../benchmarks/results/)
 
 ### What the numbers mean
 
