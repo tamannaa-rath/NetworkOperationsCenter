@@ -599,6 +599,7 @@ GET  /api/metrics
 GET  /api/metrics/:id
 GET  /api/metrics/device/:device_id
 POST /api/metrics
+POST /api/metrics/batch     (up to 1000 metrics in one request)
 ```
 
 ## Alerts
@@ -634,6 +635,20 @@ GET  /api/audit-logs
 GET  /api/audit-logs/:id
 POST /api/audit-logs
 ```
+
+---
+
+# Benchmarks
+
+The ingestion API is load-tested with [autocannon](https://github.com/mcollina/autocannon). The script in `benchmarks/` compares sending one metric per request with sending batches of 100.
+
+```bash
+cd benchmarks
+npm install
+npm run ingest:compare
+```
+
+Results, the exact setup and how to reproduce them are in [docs/benchmarks.md](docs/benchmarks.md).
 
 ---
 

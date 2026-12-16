@@ -23,7 +23,8 @@ app.use(
         origin: "http://localhost:5173"
     })
 );
-app.use(express.json());
+// 1 MB fits a full metrics batch (1000 metrics is about 150 KB; the default limit is 100 KB).
+app.use(express.json({ limit: "1mb" }));
 app.use(logger);
 
 // public routes - no authentication required

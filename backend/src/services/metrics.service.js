@@ -89,9 +89,51 @@ async function createMetric(metric) {
 }
 
 
+// CREATE MANY METRICS IN ONE QUERY
+// UNNEST turns one array per column into rows, so N metrics cost one
+// round trip to Postgres instead of N.
+async function createMetricsBatch(metrics) {
+    const result = await pool.query(
+        `
+        INSERT INTO metrics (
+            device_id,
+            cpu_usage,
+            memory_usage,
+            disk_usage,
+            network_throughput,
+            latency,
+            packet_loss
+        )
+        SELECT *
+        FROM UNNEST(
+            $1::int[],
+            $2::numeric[],
+            $3::numeric[],
+            $4::numeric[],
+            $5::numeric[],
+            $6::numeric[],
+            $7::numeric[]
+        )
+        `,
+        [
+            metrics.map((m) => m.device_id),
+            metrics.map((m) => m.cpu_usage),
+            metrics.map((m) => m.memory_usage),
+            metrics.map((m) => m.disk_usage),
+            metrics.map((m) => m.network_throughput),
+            metrics.map((m) => m.latency),
+            metrics.map((m) => m.packet_loss)
+        ]
+    );
+
+    return result.rowCount;
+}
+
+
 module.exports = {
     getAllMetrics,
     getMetricById,
     getMetricsByDeviceId,
-    createMetric
+    createMetric,
+    createMetricsBatch
 };

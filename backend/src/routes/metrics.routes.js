@@ -4,7 +4,10 @@ const metricsController = require("../controllers/metrics.controller");
 const validate = require("../middleware/validate.middleware");
 const roles = require("../middleware/role.middleware");
 const { PERMISSIONS } = require("../config/permissions");
-const { createMetricSchema } = require("../schemas/metrics.schema");
+const {
+    createMetricSchema,
+    createMetricsBatchSchema
+} = require("../schemas/metrics.schema");
 
 
 router.get(
@@ -28,6 +31,13 @@ router.post(
     roles.requireRole(...PERMISSIONS.metrics.ingest),
     validate(createMetricSchema),
     metricsController.createMetric
+);
+
+router.post(
+    "/batch",
+    roles.requireRole(...PERMISSIONS.metrics.ingest),
+    validate(createMetricsBatchSchema),
+    metricsController.createMetricsBatch
 );
 
 

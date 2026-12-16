@@ -28,6 +28,19 @@ const createMetricSchema = z.object({
 });
 
 
+// POST /api/metrics/batch: many metrics in one request.
+// Capped so one request cannot hold a database connection for too long.
+const MAX_BATCH_SIZE = 1000;
+
+const createMetricsBatchSchema = z.object({
+    metrics: z.array(createMetricSchema)
+        .min(1)
+        .max(MAX_BATCH_SIZE)
+});
+
+
 module.exports = {
-    createMetricSchema
+    createMetricSchema,
+    createMetricsBatchSchema,
+    MAX_BATCH_SIZE
 };

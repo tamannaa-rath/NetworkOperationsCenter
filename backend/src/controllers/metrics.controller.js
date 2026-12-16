@@ -57,9 +57,36 @@ async function createMetric(req, res) {
 }
 
 
+// POST /api/metrics/batch
+async function createMetricsBatch(req, res) {
+
+    const { metrics } = req.body;
+
+    const inserted =
+        await metricsService.createMetricsBatch(metrics);
+
+
+    // Alert rules only read the metric values, so the request body is enough;
+    // no need to read the inserted rows back from the database.
+    let alertsCreated = 0;
+
+    for (const metric of metrics) {
+        const created = await alertEngine.evaluateMetric(metric);
+        alertsCreated += created.length;
+    }
+
+
+    res.status(201).json({
+        inserted,
+        alertsCreated
+    });
+}
+
+
 module.exports = {
     getMetrics,
     getMetric,
     getDeviceMetrics,
-    createMetric
+    createMetric,
+    createMetricsBatch
 };  
